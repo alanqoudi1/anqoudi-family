@@ -385,7 +385,7 @@ document.getElementById('bOpen').addEventListener('click',e=>{const all=ALL.ever
 document.getElementById('bFit').addEventListener('click',fit);
 
 draw();
-if(REQ){const pv=ALL.filter(n=>n.data.pv);pv.forEach(openPath);draw();review();if(pv[0])setTimeout(()=>center(pv[0],.9),80)}else{pick(ALL.find(n=>n.id==='I23'));renderCart()}
+if(location.hash==='#admin'){pick(ALL.find(n=>n.id==='I23'));renderCart();LS.get('ghtok')?confirmBox():tokenForm()}else if(REQ){const pv=ALL.filter(n=>n.data.pv);pv.forEach(openPath);draw();review();if(pv[0])setTimeout(()=>center(pv[0],.9),80)}else{pick(ALL.find(n=>n.id==='I23'));renderCart()}
 }
 </script>
 </body>
