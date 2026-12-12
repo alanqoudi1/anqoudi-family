@@ -250,5 +250,6 @@ window.FAMILY=[
 {"i":"Rmxkige54gl21","n":"قيس","s":"M","x":0,"b":"","d":"","pl":"","nt":"أضافه Younis Al-Anqoudi، واعتُمد.","f":"I82","m":null,"sp":[]},
 {"i":"Rmxkiiotiezp5","n":"محمد","s":"M","x":0,"b":"","d":"","pl":"","nt":"أضافه Younis Al-Anqoudi، واعتُمد.","f":"Rmxkfy5l4ck89","m":null,"sp":[]},
 {"i":"Rmxklrigrq4g9","n":"يونس","s":"M","x":0,"b":"","d":"","pl":"","nt":"أضافه المشرف.","f":"I121","m":null,"sp":[]},
-{"i":"Rmxkltaibul3x","n":"يونس","s":"M","x":0,"b":"","d":"","pl":"","nt":"أضافه المشرف.","f":"I121","m":null,"sp":[]}
+{"i":"Rmxkltaibul3x","n":"يونس","s":"M","x":0,"b":"","d":"","pl":"","nt":"أضافه المشرف.","f":"I121","m":null,"sp":[]},
+{"i":"Rmxkcqkld9uua","n":"ياسر","s":"M","x":0,"b":"","d":"","pl":"","nt":"ياسر — أضافه زاهر، واعتُمد.","f":"I75","m":null,"sp":[]}
 ];
