@@ -97,6 +97,7 @@ h3{font-size:15px;color:var(--mute);margin:16px 0 4px;font-weight:600}
 .rw{border-bottom:1px dashed var(--line);padding-bottom:6px}.yr{width:8em!important;margin-inline-start:auto}
 .ck{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.ck input{margin-top:5px;width:20px;height:20px;flex:none}.ck span{flex:1}
 .sm{min-height:36px;padding:0 10px;font-size:14px}
+.btn.red{background:transparent;color:var(--acc);border:1px solid var(--acc)}
 .lnk{border:0;background:none;color:var(--palm);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
 .cm{border-top:1px solid var(--line);padding:8px 0;font-size:15px}
 footer{font-size:13px;color:var(--mute);padding:6px max(16px,3vw);border-top:1px solid var(--line)}
@@ -107,7 +108,7 @@ footer{font-size:13px;color:var(--mute);padding:6px max(16px,3vw);border-top:1px
 <aside id="info" aria-live="polite"><p class="hint">انقر على أي اسم لترى نسبه الكامل وأسرته، وتضيف أبناءه أو تقترح تعديلًا. الأسماء ذات الإطار الأحمر المتقطع أضيفت من الوثائق أو التسجيل وتحتاج تأكيدًا. اسحب لتتنقل، وقرّب بالعجلة أو بإصبعين. النقر على الدائرة يفتح الفرع أو يطويه.</p></aside>
 </main>
 <div id="cart" hidden></div>
-<footer>تُعرض الأسماء بعد مراجعتها واعتمادها. يمكنك جمع عدة أسماء وتعديلات في طلب واحد ثم إرساله. الإطار الأحمر المتقطع: من الوثائق أو التسجيل ويحتاج تأكيدًا.</footer>
+<footer><button id="adm" class="lnk" type="button">دخول المشرف</button> · تُعرض الأسماء بعد مراجعتها واعتمادها. يمكنك جمع عدة أسماء وتعديلات في طلب واحد ثم إرساله. الإطار الأحمر المتقطع: من الوثائق أو التسجيل ويحتاج تأكيدًا.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script src="data.js"></script>
@@ -233,9 +234,9 @@ info.addEventListener('click',e=>{
     if(k==='row'){const keep=[...info.querySelectorAll('.fN')].map(x=>x.value);form.rows=(form.rows||1)+1;pick(sel);keep.forEach((v,j)=>{const x=document.getElementById('fN'+j);if(x)x.value=v});document.getElementById('fN'+(form.rows-1))?.focus();return}
     if(k==='approve'){approve();return}
     if(k==='token'){tokenForm();return}
-    if(k==='savetok'){const v=document.getElementById('tk').value.trim();if(v){LS.set('ghtok',v);review('تم حفظ المفتاح على هذا الجهاز.')}return}
-    if(k==='deltok'){LS.set('ghtok',null);review('حُذف المفتاح من هذا الجهاز.');return}
-    if(k==='exit'){location.hash='';return}
+    if(k==='savetok'){const v=document.getElementById('tk').value.trim();if(v){LS.set('ghtok',v);home('تم حفظ المفتاح على هذا الجهاز. صار بإمكانك نشر إضافاتك مباشرة.')}return}
+    if(k==='deltok'){LS.set('ghtok',null);home('حُذف المفتاح من هذا الجهاز.');return}
+    if(k==='exit'){if(REQ)location.hash='';else home();return}
     if(k==='back'){review();return}
     if(sel){form=k==='close'?null:{kind:k,id:sel.data.i};pick(sel)}return}
   const t=e.target.closest('[data-i]');if(t)goId(t.dataset.i)});
@@ -264,12 +265,22 @@ function renderCart(openIt){
   cart.innerHTML=`<details${openIt?' open':''}><summary>طلبك: ${na?na+' '+(na===1?'اسم':'أسماء'):''}${na&&ne?' و':''}${ne?ne+' '+(ne===1?'تعديل':'تعديلات'):''} — اضغط للمراجعة والإرسال</summary>
 <ol>${CART.map((c,j)=>`<li>${c.k==='a'?`<b>${esc(c.n)}</b> ${c.s==='F'?'بنت':'بن'} ${esc(c.fn)}${c.x?' (متوفى)':''}`:`تعديل على <b>${esc(c.pn)}</b>: ${esc(c.t)}`} <button type="button" class="x" data-del="${j}" aria-label="احذف">✕</button></li>`).join('')}</ol>
 <label for="cW">اسمك ورقم هاتفك</label><input id="cW" type="text" maxlength="80" autocomplete="name" value="${esc(LS.get('sender')||'')}">
-<div class="acts"><button class="btn" type="button" id="cSend">إرسال الطلب كاملًا عبر واتساب</button><button class="btn alt" type="button" id="cClear">إفراغ</button></div><div id="cMsg" class="hint"></div></details>`;
+<div class="acts">${LS.get('ghtok')&&na?`<button class="btn" type="button" id="cPub">نشر الأسماء مباشرة (المشرف)</button>`:''}<button class="btn${LS.get('ghtok')&&na?' alt':''}" type="button" id="cSend">إرسال الطلب كاملًا عبر واتساب</button><button class="btn alt" type="button" id="cClear">إفراغ</button></div><div id="cMsg" class="hint"></div></details>`;
 }
 cart.addEventListener('click',e=>{
   const d=e.target.closest('[data-del]');
   if(d){CART.splice(+d.dataset.del,1);LS.set('cart',JSON.stringify(CART));renderCart(true);return}
   if(e.target.id==='cClear'){CART=[];LS.set('cart','[]');renderCart();return}
+  if(e.target.id==='cPub'){
+    const m=document.getElementById('cMsg'),A=CART.filter(c=>c.k==='a');
+    cart.querySelectorAll('button').forEach(b=>b.disabled=true);m.textContent='جارٍ النشر…';
+    publish(A.map(({i,n,s,x,b,nt,f})=>({i,n,s,x,b,nt,f})),'').then(n=>{
+      CART=CART.filter(c=>c.k!=='a');LS.set('cart',JSON.stringify(CART));
+      A.forEach(a=>{if(!by[a.i]){const q={i:a.i,n:a.n,s:a.s,x:a.x,b:a.b,d:'',pl:'',nt:'أضافه المشرف.',f:a.f,m:null,sp:[],kids:[]};D.push(q);by[q.i]=q}});
+      cart.innerHTML=`<div class="ok">تم نشر ${n} ${n===1?'اسم':'أسماء'}. ستظهر لكل الأقارب خلال دقيقة أو دقيقتين.${CART.length?' بقيت التعديلات في الطلب: أرسلها إلى Claude.':''}</div>`;
+      setTimeout(()=>renderCart(),6000);
+    }).catch(err=>{cart.querySelectorAll('button').forEach(b=>b.disabled=false);m.textContent=pubErr(err)});
+    return}
   if(e.target.id==='cSend'){
     const w=document.getElementById('cW').value.trim();
     if(!w){document.getElementById('cMsg').textContent='اكتب اسمك ورقم هاتفك.';return}
@@ -303,6 +314,13 @@ function review(note){
   h+=`<p class="hint" style="margin-top:18px">${tok?'مفتاح النشر محفوظ على هذا الجهاز. <button class="lnk" type="button" data-act="deltok">احذفه</button>':'الاعتماد يحتاج مفتاح GitHub مرة واحدة على هذا الجهاز. <button class="lnk" type="button" data-act="token">إعداد المفتاح</button>'}</p>`;
   info.innerHTML=h;
 }
+function home(note){
+  if(REQ){review(note);return}
+  pick(sel||ALL.find(n=>n.id==='I23'));renderCart();
+  if(note)info.insertAdjacentHTML('afterbegin',`<div class="ok">${esc(note)}</div>`);
+}
+document.getElementById('adm').addEventListener('click',()=>{if(LS.get('ghtok')){if(confirmBox())return}tokenForm()});
+function confirmBox(){info.innerHTML=`<h2>المشرف</h2><p>مفتاح النشر محفوظ على هذا الجهاز، فإضافاتك تُنشر مباشرة من شريط «طلبك».</p><div class="acts"><button class="btn red" type="button" data-act="deltok">احذف المفتاح من هذا الجهاز</button><button class="btn alt" type="button" data-act="exit">رجوع</button></div>`;return true}
 function tokenForm(){
   info.innerHTML=`<h2>مفتاح النشر</h2><ol class="hint">
 <li>افتح <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
@@ -316,34 +334,40 @@ function tokenForm(){
 const b64e=s=>{const b=new TextEncoder().encode(s);let r='';for(const c of b)r+=String.fromCharCode(c);return btoa(r).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const b64std=s=>{const b=new TextEncoder().encode(s);let r='';for(let i=0;i<b.length;i+=8192)r+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(r)};
 const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
-async function approve(){
-  const msg=document.getElementById('msg'),tok=LS.get('ghtok');
-  if(!tok){tokenForm();return}
-  const ids=[...info.querySelectorAll('.ra:checked')].map(x=>x.value);
-  const items=(REQ.a||[]).filter(a=>ids.includes(a.i));
-  if(!items.length){msg.textContent='اختر اسمًا واحدًا على الأقل.';return}
-  info.querySelectorAll('button').forEach(b=>b.disabled=true);msg.textContent='جارٍ النشر…';
+async function publish(items,who){
+  const tok=LS.get('ghtok');
   const api='https://api.github.com/repos/'+REPO+'/contents/data.js',hd={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'};
-  try{
+  let add=[];
+  {
     const r=await fetch(api+'?ref=main',{headers:hd,cache:'no-store'});
     if(r.status===401||r.status===403||r.status===404)throw new Error('key');
     if(!r.ok)throw new Error('net');
     const j=await r.json();let txt=unb64(j.content.replace(/\s/g,''));
-    const add=items.filter(a=>!txt.includes('"i":"'+a.i+'"'));
+    add=items.filter(a=>!txt.includes('"i":"'+a.i+'"'));
     if(add.length){
-      const lines=add.map(a=>JSON.stringify({i:a.i,n:String(a.n).slice(0,60),s:a.s==='F'?'F':'M',x:a.x?1:0,b:String(a.b||'').slice(0,30),d:'',pl:'',nt:(a.nt?String(a.nt).slice(0,500)+' — ':'')+'أضافه '+String(REQ.w||'').slice(0,80)+'، واعتُمد.',f:a.f,m:null,sp:[]}));
+      const lines=add.map(a=>JSON.stringify({i:a.i,n:String(a.n).slice(0,60),s:a.s==='F'?'F':'M',x:a.x?1:0,b:String(a.b||'').slice(0,30),d:'',pl:'',nt:(a.nt?String(a.nt).slice(0,500)+' — ':'')+(who?'أضافه '+String(who).slice(0,80)+'، واعتُمد.':'أضافه المشرف.'),f:a.f,m:null,sp:[]}));
       const pos=txt.lastIndexOf('\n];');if(pos<0)throw new Error('fmt');
       txt=txt.slice(0,pos)+',\n'+lines.join(',\n')+txt.slice(pos);
-      const w=await fetch(api,{method:'PUT',headers:hd,body:JSON.stringify({message:'اعتماد '+add.length+' من طلب '+String(REQ.w||'').slice(0,40),content:b64std(txt),sha:j.sha,branch:'main'})});
+      const w=await fetch(api,{method:'PUT',headers:hd,body:JSON.stringify({message:(who?'اعتماد '+add.length+' من طلب '+String(who).slice(0,40):'إضافة '+add.length+' من المشرف'),content:b64std(txt),sha:j.sha,branch:'main'})});
       if(w.status===401||w.status===403)throw new Error('key');
       if(!w.ok)throw new Error('net');
     }
-    add.concat(items).forEach(a=>{if(by[a.i])by[a.i].pv=0});
-    review(add.length?'تم النشر: '+add.length+' '+(add.length===1?'اسم':'أسماء')+'. ستظهر في الموقع خلال دقيقة أو دقيقتين.':'هذه الأسماء منشورة من قبل.');
-  }catch(err){
-    info.querySelectorAll('button').forEach(b=>b.disabled=false);
-    msg.textContent=err.message==='key'?'المفتاح غير صالح أو بلا صلاحية كتابة. أعد إعداده.':err.message==='fmt'?'ملف البيانات بصيغة غير متوقعة.':'تعذّر النشر. تأكد من الاتصال وحاول مرة أخرى.';
   }
+  return add.length;
+}
+const pubErr=err=>err.message==='key'?'المفتاح غير صالح أو بلا صلاحية كتابة. أعد إعداده.':err.message==='fmt'?'ملف البيانات بصيغة غير متوقعة.':'تعذّر النشر. تأكد من الاتصال وحاول مرة أخرى.';
+async function approve(){
+  const msg=document.getElementById('msg');
+  if(!LS.get('ghtok')){tokenForm();return}
+  const ids=[...info.querySelectorAll('.ra:checked')].map(x=>x.value);
+  const items=(REQ.a||[]).filter(a=>ids.includes(a.i));
+  if(!items.length){msg.textContent='اختر اسمًا واحدًا على الأقل.';return}
+  info.querySelectorAll('button').forEach(b=>b.disabled=true);msg.textContent='جارٍ النشر…';
+  try{
+    const n=await publish(items,REQ.w||'؟');
+    items.forEach(a=>{if(by[a.i])by[a.i].pv=0});
+    review(n?'تم النشر: '+n+' '+(n===1?'اسم':'أسماء')+'. ستظهر في الموقع خلال دقيقة أو دقيقتين.':'هذه الأسماء منشورة من قبل.');
+  }catch(err){info.querySelectorAll('button').forEach(b=>b.disabled=false);msg.textContent=pubErr(err)}
 }
 
 const q=document.getElementById('q'),res=document.getElementById('res');
