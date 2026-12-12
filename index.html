@@ -184,7 +184,7 @@ function pick(n){
 let form=null;
 const F=window.FORM||{};
 function formHtml(p){
-  if(form&&form.id===p.i&&form.done)return `<div class="ok">وصل طلبك، شكرًا لك. سيظهر في الشجرة بعد المراجعة والاعتماد.</div><div class="acts"><button class="btn alt" type="button" data-act="close">حسنًا</button></div>`;
+  if(form&&form.id===p.i&&form.done)return `<div class="ok">${form.done==='wa'?'فُتح واتساب برسالتك جاهزة. اضغط «إرسال» هناك لتصل. ستظهر بعد المراجعة والاعتماد.':'وصل طلبك، شكرًا لك. سيظهر في الشجرة بعد المراجعة والاعتماد.'}</div><div class="acts"><button class="btn alt" type="button" data-act="close">حسنًا</button></div>`;
   if(form&&form.id===p.i){
     const add=form.kind==='add';
     return `<form class="box" id="fm"><b>${add?'إضافة ابن أو ابنة لـ'+esc(p.n):'اقتراح تعديل على '+esc(p.n)}</b>
@@ -194,7 +194,7 @@ ${add?`<label for="fN">الاسم</label><input id="fN" type="text" required max
 <label for="fT">ملاحظة أو مصدر (اختياري)</label><textarea id="fT" maxlength="500"></textarea>`
 :`<label for="fT">ما التعديل؟ مثلًا: الاسم الصحيح، الأم، تاريخ الوفاة، ترتيب الإخوة</label><textarea id="fT" required maxlength="800"></textarea>`}
 <label for="fW">اسمك ورقم هاتفك (ليتواصل معك المراجع إن احتاج)</label><input id="fW" type="text" required maxlength="80" autocomplete="name">
-<div class="acts"><button class="btn" type="submit">إرسال</button><button class="btn alt" type="button" data-act="close">إلغاء</button></div><div id="msg"></div></form>`;
+<div class="acts"><button class="btn" type="submit">${window.WA?'إرسال عبر واتساب':'إرسال'}</button><button class="btn alt" type="button" data-act="close">إلغاء</button></div><div id="msg"></div></form>`;
   }
   return `<div class="acts"><button class="btn" type="button" data-act="add">+ أضف ابنًا أو ابنة</button><button class="btn alt" type="button" data-act="fix">اقترح تعديلًا</button></div>`;
 }
@@ -207,12 +207,20 @@ info.addEventListener('click',e=>{
 info.addEventListener('submit',async e=>{
   e.preventDefault();
   const msg=document.getElementById('msg'),b=e.target.querySelector('[type=submit]');
-  if(!F.url||!F.e){msg.textContent='استقبال الطلبات لم يُفعَّل بعد.';return}
   const p=sel.data,v=id=>document.getElementById(id)?.value.trim()||'';
   const add=form.kind==='add';
   const vals={type:add?'إضافة':'تعديل',pid:p.i,pname:nasab(p).map(x=>x.n).join(' بن '),
     name:add?v('fN'):'',sex:add?e.target.querySelector('[name=fS]:checked').value:'',dead:add&&document.getElementById('fX').checked?'نعم':'',
     birth:v('fB'),note:v('fT'),sender:v('fW')};
+  if(window.WA){
+    const L=['طلب لشجرة عائلة العنقودي','النوع: '+vals.type,'الأب: '+vals.pname+' ('+vals.pid+')'];
+    if(add){L.push('الاسم: '+vals.name+' — '+vals.sex+(vals.dead?' — متوفى':''));if(vals.birth)L.push('سنة الميلاد: '+vals.birth)}
+    if(vals.note)L.push((add?'ملاحظة: ':'التعديل: ')+vals.note);
+    L.push('المرسل: '+vals.sender);
+    window.open('https://wa.me/'+window.WA+'?text='+encodeURIComponent(L.join('\n')),'_blank');
+    form.done='wa';pick(sel);return;
+  }
+  if(!F.url||!F.e){msg.textContent='استقبال الطلبات لم يُفعَّل بعد.';return}
   const fd=new URLSearchParams();for(const k in F.e)if(F.e[k])fd.append(F.e[k],vals[k]||'');
   b.disabled=true;msg.textContent='جارٍ الإرسال…';
   try{await fetch(F.url.replace(/\/viewform.*$/,'')+'/formResponse',{method:'POST',mode:'no-cors',body:fd});form.done=true;pick(sel)}
