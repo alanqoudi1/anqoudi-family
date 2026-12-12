@@ -113,6 +113,7 @@ footer{font-size:13px;color:var(--mute);padding:6px max(16px,3vw);border-top:1px
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script>document.write('<script src="data.js?t='+Date.now()+'"><\/script>')</script>
 <script src="config.js"></script>
+<script src="csv.js"></script>
 <script>
 {
 const D=window.FAMILY||[];
@@ -238,6 +239,7 @@ info.addEventListener('click',e=>{
     if(k==='deltok'){LS.set('ghtok',null);home('حُذف المفتاح من هذا الجهاز.');return}
     if(k==='exit'){if(REQ)location.hash='';else home();return}
     if(k==='back'){review();return}
+    if(k==='csv'){a.disabled=true;syncCSV(null).then(n=>{info.insertAdjacentHTML('afterbegin',`<div class="ok">حُدّث الجدول: ${n} فردًا. يظهر في Google خلال ساعة تقريبًا.</div>`)}).catch(err=>{a.disabled=false;info.insertAdjacentHTML('afterbegin',`<div class="ok">${esc(pubErr(err))}</div>`)});return}
     if(sel){form=k==='close'?null:{kind:k,id:sel.data.i};pick(sel)}return}
   const t=e.target.closest('[data-i]');if(t)goId(t.dataset.i)});
 info.addEventListener('submit',e=>{
@@ -320,7 +322,7 @@ function home(note){
   if(note)info.insertAdjacentHTML('afterbegin',`<div class="ok">${esc(note)}</div>`);
 }
 document.getElementById('adm').addEventListener('click',()=>{if(LS.get('ghtok')){if(confirmBox())return}tokenForm()});
-function confirmBox(){info.innerHTML=`<h2>المشرف</h2><p>مفتاح النشر محفوظ على هذا الجهاز، فإضافاتك تُنشر مباشرة من شريط «طلبك».</p><div class="acts"><button class="btn red" type="button" data-act="deltok">احذف المفتاح من هذا الجهاز</button><button class="btn alt" type="button" data-act="exit">رجوع</button></div>`;return true}
+function confirmBox(){info.innerHTML=`<h2>المشرف</h2><p>مفتاح النشر محفوظ على هذا الجهاز، فإضافاتك تُنشر مباشرة من شريط «طلبك».</p><p class="hint">جدول Google يتحدّث وحده بعد كل نشر. استخدم الزر إن أردت تحديثه الآن.</p><div class="acts"><button class="btn" type="button" data-act="csv">تحديث جدول Google الآن</button><button class="btn red" type="button" data-act="deltok">احذف المفتاح من هذا الجهاز</button><button class="btn alt" type="button" data-act="exit">رجوع</button></div>`;return true}
 function tokenForm(){
   info.innerHTML=`<h2>مفتاح النشر</h2><ol class="hint">
 <li>افتح <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
@@ -351,9 +353,27 @@ async function publish(items,who){
       const w=await fetch(api,{method:'PUT',headers:hd,body:JSON.stringify({message:(who?'اعتماد '+add.length+' من طلب '+String(who).slice(0,40):'إضافة '+add.length+' من المشرف'),content:b64std(txt),sha:j.sha,branch:'main'})});
       if(w.status===401||w.status===403)throw new Error('key');
       if(!w.ok)throw new Error('net');
+      try{await syncCSV(txt)}catch(e){}
     }
   }
   return add.length;
+}
+async function syncCSV(txt){
+  const tok=LS.get('ghtok'),hd={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'};
+  const base='https://api.github.com/repos/'+REPO+'/contents/';
+  if(txt==null){
+    const r=await fetch(base+'data.js?ref=main',{headers:hd,cache:'no-store'});
+    if(r.status===401||r.status===403||r.status===404)throw new Error('key');
+    if(!r.ok)throw new Error('net');
+    txt=unb64((await r.json()).content.replace(/\s/g,''));
+  }
+  const csv=FamilyCSV.makeCSV(FamilyCSV.parseData(txt));
+  const g=await fetch(base+'family.csv?ref=main',{headers:hd,cache:'no-store'});
+  const sha=g.ok?(await g.json()).sha:undefined;
+  const w=await fetch(base+'family.csv',{method:'PUT',headers:hd,body:JSON.stringify({message:'تحديث جدول العائلة',content:b64std(csv),sha,branch:'main'})});
+  if(w.status===401||w.status===403)throw new Error('key');
+  if(!w.ok)throw new Error('net');
+  return csv.split('\n').length-2;
 }
 const pubErr=err=>err.message==='key'?'المفتاح غير صالح أو بلا صلاحية كتابة. أعد إعداده.':err.message==='fmt'?'ملف البيانات بصيغة غير متوقعة.':'تعذّر النشر. تأكد من الاتصال وحاول مرة أخرى.';
 async function approve(){
