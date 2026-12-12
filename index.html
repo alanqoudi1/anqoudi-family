@@ -87,6 +87,18 @@ h3{font-size:15px;color:var(--mute);margin:16px 0 4px;font-weight:600}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 #msg{font-size:14px;color:var(--mute);margin-top:8px;min-height:1em}
 .ok{background:var(--leaf);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:15px}
+.nd.pv rect{stroke-dasharray:4 3;stroke:#d9822b;stroke-width:2}
+#cart{border-top:2px solid var(--palm);background:var(--card);padding:8px max(16px,3vw);max-height:55vh;overflow:auto}
+#cart summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center;color:var(--palm)}
+#cart ol{margin:6px 0;padding-inline-start:22px;font-size:15px}#cart li{margin:4px 0}
+#cart input{width:100%;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#cart label{display:block;font-size:14px;color:var(--mute);margin:8px 0 4px}
+.x{border:0;background:none;color:var(--acc);font-size:16px;cursor:pointer;min-width:32px;min-height:32px}
+.rw{border-bottom:1px dashed var(--line);padding-bottom:6px}.yr{width:8em!important;margin-inline-start:auto}
+.ck{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.ck input{margin-top:5px;width:20px;height:20px;flex:none}.ck span{flex:1}
+.sm{min-height:36px;padding:0 10px;font-size:14px}
+.lnk{border:0;background:none;color:var(--palm);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+.cm{border-top:1px solid var(--line);padding:8px 0;font-size:15px}
 footer{font-size:13px;color:var(--mute);padding:6px max(16px,3vw);border-top:1px solid var(--line)}
 @media(max-width:760px){header{padding-block:10px}.bar{width:100%;flex-wrap:nowrap}.bar input{flex:1;width:auto}.bar button{padding:0 10px}main{flex-direction:column}aside{width:auto;max-height:42%;border-inline-start:0;border-top:1px solid var(--line)}.st{font-size:13px}.st b{font-size:17px}}
 </style>
@@ -94,7 +106,8 @@ footer{font-size:13px;color:var(--mute);padding:6px max(16px,3vw);border-top:1px
 <svg id="tree" role="img" aria-label="مخطط شجرة العائلة"><g id="vp"></g></svg>
 <aside id="info" aria-live="polite"><p class="hint">انقر على أي اسم لترى نسبه الكامل وأسرته، وتضيف أبناءه أو تقترح تعديلًا. الأسماء ذات الإطار الأحمر المتقطع أضيفت من الوثائق أو التسجيل وتحتاج تأكيدًا. اسحب لتتنقل، وقرّب بالعجلة أو بإصبعين. النقر على الدائرة يفتح الفرع أو يطويه.</p></aside>
 </main>
-<footer>تُعرض الأسماء بعد مراجعتها واعتمادها. الإطار الأحمر المتقطع: من الوثائق أو التسجيل ويحتاج تأكيدًا.</footer>
+<div id="cart" hidden></div>
+<footer>تُعرض الأسماء بعد مراجعتها واعتمادها. يمكنك جمع عدة أسماء وتعديلات في طلب واحد ثم إرساله. الإطار الأحمر المتقطع: من الوثائق أو التسجيل ويحتاج تأكيدًا.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script src="data.js"></script>
@@ -102,6 +115,10 @@ footer{font-size:13px;color:var(--mute);padding:6px max(16px,3vw);border-top:1px
 <script>
 {
 const D=window.FAMILY||[];
+let REQ=null;
+try{const m=location.hash.match(/^#r=([A-Za-z0-9_-]+)$/);if(m){const s=m[1].replace(/-/g,'+').replace(/_/g,'/');REQ=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0))))}}catch(e){REQ=null}
+if(REQ){const have=new Set(D.map(p=>p.i));(Array.isArray(REQ.a)?REQ.a:[]).forEach(a=>{if(a&&/^R[a-z0-9]+$/.test(a.i)&&!have.has(a.i)&&typeof a.n==='string'&&have.has(a.f))D.push({i:a.i,n:a.n.slice(0,60),s:a.s==='F'?'F':'M',x:a.x?1:0,b:String(a.b||'').slice(0,30),d:'',pl:'',nt:String(a.nt||'').slice(0,500),f:a.f,m:null,sp:[],pv:1})});if(!Array.isArray(REQ.e))REQ.e=[];REQ.e=REQ.e.filter(c=>c&&typeof c.t==='string')}
+addEventListener('hashchange',()=>location.reload());
 const by={};D.forEach(p=>{by[p.i]=p;p.kids=[]});
 D.forEach(p=>{if(p.f&&by[p.f])by[p.f].kids.push(p)});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -146,7 +163,7 @@ function draw(){
     .on('keydown',(e,d)=>{if(e.key==='Enter')pick(d);if(e.key===' '){e.preventDefault();toggle(d)}});
   const gm=ge.merge(g);
   gm.attr('transform',d=>`translate(${-d.y},${d.x})`)
-    .classed('f',d=>d.data.s==='F').classed('u',d=>!!d.data.u).classed('sel',d=>sel&&d.id===sel.id).classed('hl',d=>hl.has(d.id))
+    .classed('f',d=>d.data.s==='F').classed('u',d=>!!d.data.u).classed('pv',d=>!!d.data.pv).classed('sel',d=>sel&&d.id===sel.id).classed('hl',d=>hl.has(d.id))
     .attr('aria-label',d=>d.data.n);
   gm.select('.nm').text(d=>d.data.n);
   gm.select('circle').style('display',d=>d._c?null:'none').attr('class',d=>d.children?'op':'');
@@ -165,6 +182,7 @@ function pick(n){
   const mom=by[p.m];
   const sps=p.sp.map(([id,st])=>by[id]).filter(Boolean);
   let h=`<h2>${esc(p.n)}</h2>`;
+  if(p.pv)h+=`<div class="ok">اسم مقترح في هذا الطلب، لم يُعتمد بعد. <button class="lnk" type="button" data-act="back">ارجع إلى الطلب</button></div>`;
   if(p.x)h+=`<div class="dead">رحمه الله${p.d?' · توفي '+esc(p.d):''}</div>`;
   h+=`<div class="ns">${chain.map((c,j)=>`${j?(j===1?link(p):'بن')+' ':''}<span data-i="${esc(c.i)}">${esc(c.n)}</span>`).join(' ')} العنقودي</div><dl>`;
   h+=`<dt>الجيل</dt><dd>${n.depth+1} من ${H.height+1}</dd>`;
@@ -182,50 +200,151 @@ function pick(n){
   const f=document.getElementById('fN')||document.getElementById('fT');if(f)f.focus();
 }
 let form=null;
-const F=window.FORM||{};
+const REPO=window.REPO||'alanqoudi1/anqoudi-family';
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+let CART=[];try{CART=JSON.parse(LS.get('cart')||'[]')}catch(e){CART=[]}
+const rid=()=>'R'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const full=p=>nasab(p).map((x,j)=>(j?(j===1?link(p):'بن')+' ':'')+x.n).join(' ');
+
 function formHtml(p){
-  if(form&&form.id===p.i&&form.done)return `<div class="ok">${form.done==='wa'?'فُتح واتساب برسالتك جاهزة. اضغط «إرسال» هناك لتصل. ستظهر بعد المراجعة والاعتماد.':'وصل طلبك، شكرًا لك. سيظهر في الشجرة بعد المراجعة والاعتماد.'}</div><div class="acts"><button class="btn alt" type="button" data-act="close">حسنًا</button></div>`;
+  if(REQ)return '';
   if(form&&form.id===p.i){
-    const add=form.kind==='add';
-    return `<form class="box" id="fm"><b>${add?'إضافة ابن أو ابنة لـ'+esc(p.n):'اقتراح تعديل على '+esc(p.n)}</b>
-${add?`<label for="fN">الاسم</label><input id="fN" type="text" required maxlength="60" autocomplete="off">
-<div class="row" role="radiogroup" aria-label="الجنس"><label><input type="radio" name="fS" value="ابن" checked> ابن</label><label><input type="radio" name="fS" value="ابنة"> ابنة</label><label><input type="checkbox" id="fX"> متوفى</label></div>
-<label for="fB">سنة الميلاد (اختياري)</label><input id="fB" type="text" maxlength="30" inputmode="numeric">
-<label for="fT">ملاحظة أو مصدر (اختياري)</label><textarea id="fT" maxlength="500"></textarea>`
-:`<label for="fT">ما التعديل؟ مثلًا: الاسم الصحيح، الأم، تاريخ الوفاة، ترتيب الإخوة</label><textarea id="fT" required maxlength="800"></textarea>`}
-<label for="fW">اسمك ورقم هاتفك (ليتواصل معك المراجع إن احتاج)</label><input id="fW" type="text" required maxlength="80" autocomplete="name">
-<div class="acts"><button class="btn" type="submit">${window.WA?'إرسال عبر واتساب':'إرسال'}</button><button class="btn alt" type="button" data-act="close">إلغاء</button></div><div id="msg"></div></form>`;
+    if(form.kind==='add'){
+      const rows=form.rows||1;
+      let r='';
+      for(let j=0;j<rows;j++)r+=`<div class="rw"><label for="fN${j}">الاسم ${rows>1?j+1:''}</label><input id="fN${j}" class="fN" type="text" maxlength="60" autocomplete="off">
+<div class="row"><label><input type="radio" name="fS${j}" value="M" checked> ابن</label><label><input type="radio" name="fS${j}" value="F"> ابنة</label><label><input type="checkbox" id="fX${j}"> متوفى</label><input id="fB${j}" type="text" maxlength="30" inputmode="numeric" placeholder="سنة الميلاد" aria-label="سنة الميلاد" class="yr"></div></div>`;
+      return `<form class="box" id="fm"><b>أبناء ${esc(p.n)}</b>${r}
+<button class="btn alt" type="button" data-act="row">+ اسم آخر</button>
+<label for="fT">ملاحظة أو مصدر (اختياري)</label><textarea id="fT" maxlength="500"></textarea>
+<div class="acts"><button class="btn" type="submit">أضف إلى الطلب</button><button class="btn alt" type="button" data-act="close">إلغاء</button></div><div id="msg"></div></form>`;
+    }
+    return `<form class="box" id="fm"><b>اقتراح تعديل على ${esc(p.n)}</b>
+<label for="fT">ما التعديل؟ مثلًا: الاسم الصحيح، الأم، تاريخ الوفاة، ترتيب الإخوة</label><textarea id="fT" required maxlength="800"></textarea>
+<div class="acts"><button class="btn" type="submit">أضف إلى الطلب</button><button class="btn alt" type="button" data-act="close">إلغاء</button></div><div id="msg"></div></form>`;
   }
-  return `<div class="acts"><button class="btn" type="button" data-act="add">+ أضف ابنًا أو ابنة</button><button class="btn alt" type="button" data-act="fix">اقترح تعديلًا</button></div>`;
+  return `<div class="acts"><button class="btn" type="button" data-act="add">+ أضف أبناءً أو بنات</button><button class="btn alt" type="button" data-act="fix">اقترح تعديلًا</button></div>`;
 }
-function goId(id){const n=ALL.find(x=>x.id===id);if(n){openPath(n);pick(n)}else{const p=by[id];if(p){/* spouse from outside the line */info.innerHTML=`<h2>${esc(p.n)}</h2><p class="hint">من خارج سلسلة النسب في الملف.</p>`}}}
+function goId(id){const n=ALL.find(x=>x.id===id);if(n){openPath(n);pick(n)}else{const p=by[id];if(p){info.innerHTML=`<h2>${esc(p.n)}</h2><p class="hint">من خارج سلسلة النسب في الملف.</p>`}}}
 const info=document.getElementById('info');
 info.addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');
-  if(a&&sel){const k=a.dataset.act;form=k==='close'?null:{kind:k,id:sel.data.i};pick(sel);return}
+  if(a){const k=a.dataset.act;
+    if(k==='row'){const keep=[...info.querySelectorAll('.fN')].map(x=>x.value);form.rows=(form.rows||1)+1;pick(sel);keep.forEach((v,j)=>{const x=document.getElementById('fN'+j);if(x)x.value=v});document.getElementById('fN'+(form.rows-1))?.focus();return}
+    if(k==='approve'){approve();return}
+    if(k==='token'){tokenForm();return}
+    if(k==='savetok'){const v=document.getElementById('tk').value.trim();if(v){LS.set('ghtok',v);review('تم حفظ المفتاح على هذا الجهاز.')}return}
+    if(k==='deltok'){LS.set('ghtok',null);review('حُذف المفتاح من هذا الجهاز.');return}
+    if(k==='exit'){location.hash='';return}
+    if(k==='back'){review();return}
+    if(sel){form=k==='close'?null:{kind:k,id:sel.data.i};pick(sel)}return}
   const t=e.target.closest('[data-i]');if(t)goId(t.dataset.i)});
-info.addEventListener('submit',async e=>{
+info.addEventListener('submit',e=>{
   e.preventDefault();
-  const msg=document.getElementById('msg'),b=e.target.querySelector('[type=submit]');
-  const p=sel.data,v=id=>document.getElementById(id)?.value.trim()||'';
-  const add=form.kind==='add';
-  const vals={type:add?'إضافة':'تعديل',pid:p.i,pname:nasab(p).map(x=>x.n).join(' بن '),
-    name:add?v('fN'):'',sex:add?e.target.querySelector('[name=fS]:checked').value:'',dead:add&&document.getElementById('fX').checked?'نعم':'',
-    birth:v('fB'),note:v('fT'),sender:v('fW')};
-  if(window.WA){
-    const L=['طلب لشجرة عائلة العنقودي','النوع: '+vals.type,'الأب: '+vals.pname+' ('+vals.pid+')'];
-    if(add){L.push('الاسم: '+vals.name+' — '+vals.sex+(vals.dead?' — متوفى':''));if(vals.birth)L.push('سنة الميلاد: '+vals.birth)}
-    if(vals.note)L.push((add?'ملاحظة: ':'التعديل: ')+vals.note);
-    L.push('المرسل: '+vals.sender);
-    window.open('https://wa.me/'+window.WA+'?text='+encodeURIComponent(L.join('\n')),'_blank');
-    form.done='wa';pick(sel);return;
+  const p=sel.data,v=id=>document.getElementById(id)?.value.trim()||'',msg=document.getElementById('msg');
+  if(form.kind==='add'){
+    const items=[];
+    for(let j=0;j<(form.rows||1);j++){const n=v('fN'+j);if(!n)continue;
+      items.push({k:'a',i:rid(),n,s:info.querySelector(`[name=fS${j}]:checked`).value,x:document.getElementById('fX'+j).checked?1:0,b:v('fB'+j),nt:v('fT'),f:p.i,fn:full(p)})}
+    if(!items.length){msg.textContent='اكتب اسمًا واحدًا على الأقل.';return}
+    CART.push(...items);
+  }else{
+    const t=v('fT');if(!t){msg.textContent='اكتب التعديل.';return}
+    CART.push({k:'e',p:p.i,pn:full(p),t});
   }
-  if(!F.url||!F.e){msg.textContent='استقبال الطلبات لم يُفعَّل بعد.';return}
-  const fd=new URLSearchParams();for(const k in F.e)if(F.e[k])fd.append(F.e[k],vals[k]||'');
-  b.disabled=true;msg.textContent='جارٍ الإرسال…';
-  try{await fetch(F.url.replace(/\/viewform.*$/,'')+'/formResponse',{method:'POST',mode:'no-cors',body:fd});form.done=true;pick(sel)}
-  catch(err){b.disabled=false;msg.textContent='تعذّر الإرسال. تأكد من الاتصال وحاول مرة أخرى.'}
+  LS.set('cart',JSON.stringify(CART));form=null;pick(sel);renderCart(true);
 });
+
+// the request basket
+const cart=document.getElementById('cart');
+function renderCart(openIt){
+  if(REQ||!CART.length){cart.hidden=true;return}
+  cart.hidden=false;
+  const na=CART.filter(c=>c.k==='a').length,ne=CART.length-na;
+  cart.innerHTML=`<details${openIt?' open':''}><summary>طلبك: ${na?na+' '+(na===1?'اسم':'أسماء'):''}${na&&ne?' و':''}${ne?ne+' '+(ne===1?'تعديل':'تعديلات'):''} — اضغط للمراجعة والإرسال</summary>
+<ol>${CART.map((c,j)=>`<li>${c.k==='a'?`<b>${esc(c.n)}</b> ${c.s==='F'?'بنت':'بن'} ${esc(c.fn)}${c.x?' (متوفى)':''}`:`تعديل على <b>${esc(c.pn)}</b>: ${esc(c.t)}`} <button type="button" class="x" data-del="${j}" aria-label="احذف">✕</button></li>`).join('')}</ol>
+<label for="cW">اسمك ورقم هاتفك</label><input id="cW" type="text" maxlength="80" autocomplete="name" value="${esc(LS.get('sender')||'')}">
+<div class="acts"><button class="btn" type="button" id="cSend">إرسال الطلب كاملًا عبر واتساب</button><button class="btn alt" type="button" id="cClear">إفراغ</button></div><div id="cMsg" class="hint"></div></details>`;
+}
+cart.addEventListener('click',e=>{
+  const d=e.target.closest('[data-del]');
+  if(d){CART.splice(+d.dataset.del,1);LS.set('cart',JSON.stringify(CART));renderCart(true);return}
+  if(e.target.id==='cClear'){CART=[];LS.set('cart','[]');renderCart();return}
+  if(e.target.id==='cSend'){
+    const w=document.getElementById('cW').value.trim();
+    if(!w){document.getElementById('cMsg').textContent='اكتب اسمك ورقم هاتفك.';return}
+    LS.set('sender',w);
+    const req={w,t:Date.now(),a:CART.filter(c=>c.k==='a').map(({i,n,s,x,b,nt,f})=>({i,n,s,x,b,nt,f})),e:CART.filter(c=>c.k==='e').map(({p,t})=>({p,t}))};
+    const url=location.origin+location.pathname+'#r='+b64e(JSON.stringify(req));
+    const L=['طلب لشجرة عائلة العنقودي','من: '+w];
+    const A=CART.filter(c=>c.k==='a'),E=CART.filter(c=>c.k==='e');
+    if(A.length){L.push('','إضافات ('+A.length+'):');A.forEach((c,j)=>L.push((j+1)+'. '+c.n+' '+(c.s==='F'?'بنت':'بن')+' '+c.fn+(c.x?' (متوفى)':'')+(c.b?' — مواليد '+c.b:'')))}
+    if(E.length){L.push('','تعديلات ('+E.length+'):');E.forEach(c=>L.push('- '+c.pn+': '+c.t))}
+    L.push('','للمعاينة والاعتماد:',url);
+    window.open('https://wa.me/'+(window.WA||'')+'?text='+encodeURIComponent(L.join('\n')),'_blank');
+    CART=[];LS.set('cart','[]');
+    cart.innerHTML='<div class="ok">فُتح واتساب والطلب جاهز. اضغط «إرسال» هناك ليصل. ستظهر الأسماء بعد الاعتماد.</div>';
+    setTimeout(()=>renderCart(),9000);
+  }
+});
+
+// review mode: the link sent by WhatsApp
+function review(note){
+  sel=null;hl=new Set(D.filter(p=>p.pv).map(p=>p.i));draw();
+  const A=(REQ.a||[]).filter(a=>by[a.i]&&by[a.i].pv),E=REQ.e||[];
+  const done=(REQ.a||[]).filter(a=>by[a.i]&&!by[a.i].pv);
+  const tok=LS.get('ghtok');
+  let h=`<h2>مراجعة طلب</h2><p class="hint">من ${esc(REQ.w||'؟')}${REQ.t?' · '+esc(new Date(REQ.t).toLocaleDateString('ar-OM',{day:'numeric',month:'long',year:'numeric'})):''}</p>`;
+  if(note)h+=`<div class="ok">${esc(note)}</div>`;
+  if(A.length)h+=`<h3>أسماء جديدة (${A.length}) — تظهر في الشجرة بإطار برتقالي</h3>`+A.map(a=>`<label class="ck"><input type="checkbox" class="ra" value="${esc(a.i)}" checked> <span><b>${esc(a.n)}</b> ${a.s==='F'?'بنت':'بن'} ${esc(by[a.f]?full(by[a.f]):'؟ (الأب غير موجود في الشجرة)')}${a.x?' (متوفى)':''}${a.b?' — مواليد '+esc(a.b):''}${a.nt?'<br><small>'+esc(a.nt)+'</small>':''}</span> <button type="button" class="btn alt sm" data-i="${esc(a.i)}">عرض</button></label>`).join('');
+  if(done.length)h+=`<p class="hint">${done.length} من أسماء هذا الطلب معتمدة ومنشورة من قبل.</p>`;
+  if(E.length)h+=`<h3>تعديلات مقترحة (${E.length})</h3><p class="hint">التعديلات لا تُنشر تلقائيًّا: انسخها إلى Claude ليطبّقها.</p>`+E.map(c=>`<div class="cm"><b>${esc(by[c.p]?full(by[c.p]):c.p)}</b>: ${esc(c.t)}</div>`).join('');
+  h+=`<div class="acts">${A.length?`<button class="btn" type="button" data-act="approve">اعتماد المحدد ونشره</button>`:''}<button class="btn alt" type="button" data-act="exit">عرض الشجرة فقط</button></div><div id="msg"></div>`;
+  h+=`<p class="hint" style="margin-top:18px">${tok?'مفتاح النشر محفوظ على هذا الجهاز. <button class="lnk" type="button" data-act="deltok">احذفه</button>':'الاعتماد يحتاج مفتاح GitHub مرة واحدة على هذا الجهاز. <button class="lnk" type="button" data-act="token">إعداد المفتاح</button>'}</p>`;
+  info.innerHTML=h;
+}
+function tokenForm(){
+  info.innerHTML=`<h2>مفتاح النشر</h2><ol class="hint">
+<li>افتح <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
+<li>Resource owner: <b>alanqoudi1</b>. Repository access: Only select repositories ← <b>anqoudi-family</b>.</li>
+<li>Permissions ← Repository permissions ← <b>Contents: Read and write</b>.</li>
+<li>Generate token، ثم انسخه والصقه هنا.</li></ol>
+<label for="tk">المفتاح</label><input id="tk" type="password" autocomplete="off" style="width:100%;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px">
+<p class="hint">يُحفظ على هذا الجهاز فقط، ولا يُرسل إلى أي مكان غير GitHub. لا تعطه لأحد.</p>
+<div class="acts"><button class="btn" type="button" data-act="savetok">حفظ</button><button class="btn alt" type="button" data-act="exit">إلغاء</button></div>`;
+}
+const b64e=s=>{const b=new TextEncoder().encode(s);let r='';for(const c of b)r+=String.fromCharCode(c);return btoa(r).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64std=s=>{const b=new TextEncoder().encode(s);let r='';for(let i=0;i<b.length;i+=8192)r+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(r)};
+const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
+async function approve(){
+  const msg=document.getElementById('msg'),tok=LS.get('ghtok');
+  if(!tok){tokenForm();return}
+  const ids=[...info.querySelectorAll('.ra:checked')].map(x=>x.value);
+  const items=(REQ.a||[]).filter(a=>ids.includes(a.i));
+  if(!items.length){msg.textContent='اختر اسمًا واحدًا على الأقل.';return}
+  info.querySelectorAll('button').forEach(b=>b.disabled=true);msg.textContent='جارٍ النشر…';
+  const api='https://api.github.com/repos/'+REPO+'/contents/data.js',hd={Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'};
+  try{
+    const r=await fetch(api+'?ref=main',{headers:hd,cache:'no-store'});
+    if(r.status===401||r.status===403||r.status===404)throw new Error('key');
+    if(!r.ok)throw new Error('net');
+    const j=await r.json();let txt=unb64(j.content.replace(/\s/g,''));
+    const add=items.filter(a=>!txt.includes('"i":"'+a.i+'"'));
+    if(add.length){
+      const lines=add.map(a=>JSON.stringify({i:a.i,n:String(a.n).slice(0,60),s:a.s==='F'?'F':'M',x:a.x?1:0,b:String(a.b||'').slice(0,30),d:'',pl:'',nt:(a.nt?String(a.nt).slice(0,500)+' — ':'')+'أضافه '+String(REQ.w||'').slice(0,80)+'، واعتُمد.',f:a.f,m:null,sp:[]}));
+      const pos=txt.lastIndexOf('\n];');if(pos<0)throw new Error('fmt');
+      txt=txt.slice(0,pos)+',\n'+lines.join(',\n')+txt.slice(pos);
+      const w=await fetch(api,{method:'PUT',headers:hd,body:JSON.stringify({message:'اعتماد '+add.length+' من طلب '+String(REQ.w||'').slice(0,40),content:b64std(txt),sha:j.sha,branch:'main'})});
+      if(w.status===401||w.status===403)throw new Error('key');
+      if(!w.ok)throw new Error('net');
+    }
+    add.concat(items).forEach(a=>{if(by[a.i])by[a.i].pv=0});
+    review(add.length?'تم النشر: '+add.length+' '+(add.length===1?'اسم':'أسماء')+'. ستظهر في الموقع خلال دقيقة أو دقيقتين.':'هذه الأسماء منشورة من قبل.');
+  }catch(err){
+    info.querySelectorAll('button').forEach(b=>b.disabled=false);
+    msg.textContent=err.message==='key'?'المفتاح غير صالح أو بلا صلاحية كتابة. أعد إعداده.':err.message==='fmt'?'ملف البيانات بصيغة غير متوقعة.':'تعذّر النشر. تأكد من الاتصال وحاول مرة أخرى.';
+  }
+}
 
 const q=document.getElementById('q'),res=document.getElementById('res');
 const norm=s=>s.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
@@ -242,7 +361,7 @@ document.getElementById('bOpen').addEventListener('click',e=>{const all=ALL.ever
 document.getElementById('bFit').addEventListener('click',fit);
 
 draw();
-pick(ALL.find(n=>n.id==='I23'));
+if(REQ){const pv=ALL.filter(n=>n.data.pv);pv.forEach(openPath);draw();review();if(pv[0])setTimeout(()=>center(pv[0],.9),80)}else{pick(ALL.find(n=>n.id==='I23'));renderCart()}
 }
 </script>
 </body>
