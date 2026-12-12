@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>شجرة عائلة العنقودي</title>
-<meta name="description" content="شجرة عائلة تفاعلية بالعربية تبدأ من الجد الأعلى وتتفرع عبر اثني عشر جيلًا. يفتح الزائر الفروع ويطويها، ويبحث عن أي اسم، وينقر على الشخص ليرى نسبه الكامل وأمه وزوجه وأبناءه. تصميم بخضرة النخيل الداكنة على أرضية بيضاء مع خطوط عربية واضحة، يشبه مخطط الأنساب أو مشجّر النسب.">
+<meta name="description" content="شجرة عائلة تفاعلية بالعربية تبدأ من الجد الأعلى وتتفرع عبر أحد عشر جيلًا. يفتح الزائر الفروع ويطويها، ويبحث عن أي اسم، وينقر على الشخص ليرى نسبه الكامل وأمه وزوجه وأبناءه. تصميم بخضرة النخيل الداكنة على أرضية بيضاء مع خطوط عربية واضحة، يشبه مخطط الأنساب أو مشجّر النسب.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -36,7 +36,7 @@ header h1{font-size:clamp(22px,4vw,34px)}
 </style>
 <header>
 <h1>شجرة عائلة العنقودي</h1>
-<div class="st"><span><b id="sN"></b>فردًا</span><span><b id="sG"></b>جيلًا</span><span><b>عنقود</b>الجد الأعلى</span></div>
+<div class="st"><span><b id="sN"></b>فردًا</span><span><b id="sG"></b>جيلًا</span><span><b>سالم</b>الجد الأعلى</span></div>
 <div class="bar">
 <input id="q" type="search" placeholder="ابحث عن اسم…" autocomplete="off" aria-label="ابحث عن اسم">
 <button id="bOpen" type="button">افتح الكل</button>
@@ -65,6 +65,9 @@ main{flex:1;position:relative;display:flex;min-height:0}
 .nd circle.op+.ct{fill:var(--palm)}
 aside{width:320px;border-inline-start:1px solid var(--line);background:var(--card);overflow:auto;padding:18px 18px 28px}
 aside h2{font-size:28px;margin-bottom:4px}
+.share{display:inline-flex;gap:8px;align-items:center;min-height:44px;padding:0 14px;margin:-4px 0 12px;border-radius:22px;border:1px solid var(--palm);background:transparent;color:var(--palm);font-weight:600;cursor:pointer}
+.share svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.share svg circle{fill:currentColor;stroke:none}
 .ns{font-size:16px;color:var(--ink);background:var(--leaf);border-radius:10px;padding:10px 12px;margin:10px 0 14px}
 .ns span{cursor:pointer;border-bottom:1px dotted var(--mute)}
 dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:15px}
@@ -117,6 +120,9 @@ footer{font-size:13px;color:var(--mute);padding:6px max(16px,3vw);border-top:1px
 <script>
 {
 const D=window.FAMILY||[];
+// «عنقود» is the family name, not a person: drop that record and end every lineage with «العنقودي»
+for(let k=D.length-1;k>=0;k--)if(D[k].i==='I900')D.splice(k,1);
+D.forEach(p=>{if(p.f==='I900')p.f=null});
 let REQ=null;
 try{const m=location.hash.match(/^#r=([A-Za-z0-9_-]+)$/);if(m){const s=m[1].replace(/-/g,'+').replace(/_/g,'/');REQ=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0))))}}catch(e){REQ=null}
 if(REQ){const have=new Set(D.map(p=>p.i));(Array.isArray(REQ.a)?REQ.a:[]).forEach(a=>{if(a&&/^R[a-z0-9]+$/.test(a.i)&&!have.has(a.i)&&typeof a.n==='string'&&have.has(a.f))D.push({i:a.i,n:a.n.slice(0,60),s:a.s==='F'?'F':'M',x:a.x?1:0,b:String(a.b||'').slice(0,30),d:'',pl:'',nt:String(a.nt||'').slice(0,500),f:a.f,m:null,sp:[],pv:1})});if(!Array.isArray(REQ.e))REQ.e=[];REQ.e=REQ.e.filter(c=>c&&typeof c.t==='string')}
@@ -127,7 +133,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const nasab=p=>{const a=[];let c=p;while(c){a.push(c);c=by[c.f]}return a};
 const link=(p)=>p.s==='F'?'بنت':'بن';
 const fullName=p=>{const a=nasab(p);return a.map((x,j)=>j?x.n:x.n).reduce((s,x,j)=>j?s+' '+(j===1?link(p):'بن')+' '+x:x,'')};
-const root=D.find(p=>p.i==='I900');
+const root=D.find(p=>p.i==='I101');
 const H=d3.hierarchy(root,p=>p.kids.length?p.kids:null);
 H.each(n=>{n.id=n.data.i});
 document.getElementById('sN').textContent=D.length;
@@ -187,6 +193,7 @@ function pick(n){
   if(p.pv)h+=`<div class="ok">اسم مقترح في هذا الطلب، لم يُعتمد بعد. <button class="lnk" type="button" data-act="back">ارجع إلى الطلب</button></div>`;
   if(p.x)h+=`<div class="dead">رحمه الله${p.d?' · توفي '+esc(p.d):''}</div>`;
   h+=`<div class="ns">${chain.map((c,j)=>`${j?(j===1?link(p):'بن')+' ':''}<span data-i="${esc(c.i)}">${esc(c.n)}</span>`).join(' ')} العنقودي</div><dl>`;
+  if(!p.pv)h+=`<button class="share" type="button" data-share="${esc(p.i)}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>شارك الاسم كاملًا</button><span id="shMsg" class="hint"></span>`;
   h+=`<dt>الجيل</dt><dd>${n.depth+1} من ${H.height+1}</dd>`;
   if(p.b)h+=`<dt>الميلاد</dt><dd>${esc(p.b)}${p.pl?' — '+esc(p.pl):''}</dd>`;
   if(mom)h+=`<dt>الأم</dt><dd>${esc(mom.n)}${by[mom.f]?' بنت '+esc(by[mom.f].n):''}</dd>`;
@@ -206,7 +213,7 @@ const REPO=window.REPO||'alanqoudi1/anqoudi-family';
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 let CART=[];try{CART=JSON.parse(LS.get('cart')||'[]')}catch(e){CART=[]}
 const rid=()=>'R'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const full=p=>nasab(p).map((x,j)=>(j?(j===1?link(p):'بن')+' ':'')+x.n).join(' ');
+const full=p=>nasab(p).map((x,j)=>(j?(j===1?link(p):'بن')+' ':'')+x.n).join(' ')+' العنقودي';
 
 function formHtml(p){
   if(REQ)return '';
@@ -229,7 +236,17 @@ function formHtml(p){
 }
 function goId(id){const n=ALL.find(x=>x.id===id);if(n){openPath(n);pick(n)}else{const p=by[id];if(p){info.innerHTML=`<h2>${esc(p.n)}</h2><p class="hint">من خارج سلسلة النسب في الملف.</p>`}}}
 const info=document.getElementById('info');
-info.addEventListener('click',e=>{
+info.addEventListener('click',async e=>{
+  const sh=e.target.closest('[data-share]');
+  if(sh){
+    const q=by[sh.dataset.share];if(!q)return;
+    const url=location.origin+location.pathname+'#p='+q.i;
+    const text=full(q);
+    const m=document.getElementById('shMsg');
+    try{if(navigator.share){await navigator.share({title:'شجرة عائلة العنقودي',text,url});return}}catch(err){if(err&&err.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(text+'\n'+url);if(m)m.textContent=' نُسخ الاسم والرابط.';return}catch(err){}
+    window.open('https://wa.me/?text='+encodeURIComponent(text+'\n'+url),'_blank');
+    return}
   const a=e.target.closest('[data-act]');
   if(a){const k=a.dataset.act;
     if(k==='row'){const keep=[...info.querySelectorAll('.fN')].map(x=>x.value);form.rows=(form.rows||1)+1;pick(sel);keep.forEach((v,j)=>{const x=document.getElementById('fN'+j);if(x)x.value=v});document.getElementById('fN'+(form.rows-1))?.focus();return}
@@ -405,7 +422,8 @@ document.getElementById('bOpen').addEventListener('click',e=>{const all=ALL.ever
 document.getElementById('bFit').addEventListener('click',fit);
 
 draw();
-if(location.hash==='#admin'){pick(ALL.find(n=>n.id==='I23'));renderCart();LS.get('ghtok')?confirmBox():tokenForm()}else if(REQ){const pv=ALL.filter(n=>n.data.pv);pv.forEach(openPath);draw();review();if(pv[0])setTimeout(()=>center(pv[0],.9),80)}else{pick(ALL.find(n=>n.id==='I23'));renderCart()}
+const pm=location.hash.match(/^#p=([A-Za-z0-9]+)$/);
+if(pm&&ALL.find(n=>n.id===pm[1])){goId(pm[1]);renderCart()}else if(location.hash==='#admin'){pick(ALL.find(n=>n.id==='I23'));renderCart();LS.get('ghtok')?confirmBox():tokenForm()}else if(REQ){const pv=ALL.filter(n=>n.data.pv);pv.forEach(openPath);draw();review();if(pv[0])setTimeout(()=>center(pv[0],.9),80)}else{pick(ALL.find(n=>n.id==='I23'));renderCart()}
 }
 </script>
 </body>
