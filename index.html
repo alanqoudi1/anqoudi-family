@@ -198,7 +198,7 @@ function pick(n){
   if(sib.length)h+=`<h3>الإخوة والأخوات (${sib.length})</h3><div class="ch">${sib.map(k=>`<button type="button" class="${k.s==='F'?'f':''}" data-i="${esc(k.i)}">${esc(k.n)}</button>`).join('')}</div>`;
   h+=formHtml(p);
   info.innerHTML=h;
-  const f=document.getElementById('fN')||document.getElementById('fT');if(f)f.focus();
+  const f=document.getElementById('fN0')||document.getElementById('fT');if(f)f.focus();
 }
 let form=null;
 const REPO=window.REPO||'alanqoudi1/anqoudi-family';
